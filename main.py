@@ -6,6 +6,8 @@ Stdlib only, deterministic, creates the output parent directory itself.
 import os
 import sys
 
+MAX_CHARS = 160
+INGREDIENTS = ("frozen peas", "white miso", "lemon")
 LINE = (
     "Char half a 500g bag of frozen peas in a dry hot pan; smash the rest "
     "with 1 tbsp white miso and lemon into a coarse sauce, fold: sweet, "
@@ -13,13 +15,22 @@ LINE = (
 )
 
 
+def validate_line(line):
+    """Guard the kit contract: one line, within the char limit, and
+    naming exactly the three declared ingredients (no more, no less)."""
+    assert line and "\n" not in line and "\r" not in line
+    assert 1 <= len(line) <= MAX_CHARS, len(line)
+    lowered = line.lower()
+    for ingredient in INGREDIENTS:
+        assert lowered.count(ingredient) == 1, ingredient
+    return line.encode("utf-8")
+
+
 def main(argv):
     out = argv[1] if len(argv) > 1 else "/output/entry.txt"
-    assert LINE and "\n" not in LINE and "\r" not in LINE
-    assert 1 <= len(LINE) <= 160, len(LINE)
+    data = validate_line(LINE)
     parent = os.path.dirname(os.path.abspath(out))
     os.makedirs(parent, exist_ok=True)
-    data = LINE.encode("utf-8")
     with open(out, "wb") as fh:
         fh.write(data)
     with open(out, "rb") as fh:
